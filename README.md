@@ -4,7 +4,11 @@
 
 DarkSafe is a Manifest V3 extension for Chrome and Edge. It checks whether changing a page's colours makes text, buttons, links or icons harder to read. It tries to fix new problems, restores individual components when needed and rolls back the whole page if important problems remain.
 
-## Try it in two minutes
+## Install on desktop
+
+Use the versioned extension ZIP for everyday browsing. [Installation instructions](INSTALL.txt) are included. The source tree also contains the optional demo, tests and packaging script. Open **Guide** from the popup to manage saved sites.
+
+## Try the source version in two minutes
 
 1. Download the source ZIP and extract it, or clone this repository.
 2. Open `chrome://extensions` or `edge://extensions`. Enable **Developer mode**, click **Load unpacked** and select the folder containing `manifest.json`.

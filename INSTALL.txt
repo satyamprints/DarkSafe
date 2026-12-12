@@ -1,0 +1,23 @@
+DarkSafe | Desktop installation
+
+1. Extract the entire ZIP to a folder you will keep.
+2. In Chrome open chrome://extensions
+   In Edge open edge://extensions
+   In Brave open brave://extensions
+3. Enable Developer mode. Choose Load unpacked and select the folder
+   containing manifest.json. Do not select the ZIP or a subfolder.
+4. Pin the shield from the Extensions menu. Refresh existing webpages.
+
+DarkSafe runs automatically. No Python, server, account or API key is needed.
+
+If a site looks wrong, click the shield and choose Restore original webpage.
+Use Retry dark mode to clear a saved failure. Open Guide to review site
+settings and privacy information. Automatic protection applies to all sites.
+
+The extension reads webpage styles and stores settings and failed hostnames
+locally. It cannot check every surface or run on browser settings pages.
+Local file access is optional. Enable it only if you want local HTML themed.
+
+To update, replace the contents of the installed folder with the new release,
+click Reload on the extension card and refresh open tabs. To uninstall,
+choose Remove on that card and refresh the tabs.

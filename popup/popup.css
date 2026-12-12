@@ -1,18 +1,56 @@
-*{box-sizing:border-box}body{width:360px;margin:0;background:#101216;color:#edf2f6;font:14px "Segoe UI",sans-serif;--a:#78e5be}
-header,label,.score,.compare{display:flex;align-items:center;gap:10px}
-header{padding:17px 20px;border-bottom:1px solid #292c33;font-size:21px;font-weight:650;letter-spacing:-.6px}
-main{padding:10px 18px 18px}label{padding:7px 2px}#domain{overflow:hidden;text-overflow:ellipsis}
-input{appearance:none;margin:0 0 0 auto;background:#414854;width:36px;height:21px;border-radius:22px;padding:3px;flex:none;cursor:pointer}
-input:before{content:"";display:block;background:white;width:15px;height:15px;border-radius:50%}
-input:checked{background:#78e5be}input:checked:before{transform:translateX(15px);background:#122621}
-section{margin:10px 0 14px;padding:16px;background:#1a1d23;border:1px solid #30343d;border-radius:17px}
-b{color:var(--a)}b:before{content:"●";margin-right:8px;font-size:12px}
-.score{gap:25px;margin:16px 0;color:#adb5c5}
-#ring{width:94px;height:94px;background:conic-gradient(var(--a) var(--pct,0%),#343943 0);padding:7px;border-radius:100%}
-#value{display:grid;place-items:center;height:100%;border-radius:100%;background:#1a1d23;font-size:30px;color:white}
-.compare{gap:24px;font-size:12px;margin-top:10px}.compare strong{display:block;font-size:20px;color:white}
-#metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px 18px;padding-top:13px;border-top:1px solid #323640;color:#b5bdcb;font-size:12px}
-#metrics strong{float:right;color:white;font-size:13px}
-p{font-size:13px;line-height:1.45;color:#d5dae3;margin:13px 0 0}p:empty{display:none}
-button{width:100%;border:0;border-radius:10px;padding:12px;background:#78e5be;color:#10251e;font-weight:650;cursor:pointer}
-#restore{background:#242830;color:#e7ebf2;margin-top:8px}button:hover{filter:brightness(1.12)}:disabled{opacity:.5}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  width: 360px;
+  color-scheme: dark;
+  background: #101216;
+  color: #edf2f6;
+  font: 14px/1.4 "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  --mint: #78e5be;
+  --accent: var(--mint);
+}
+header, label, .score, .compare { display: flex; align-items: center; gap: 10px }
+header { padding: 14px 18px; border-bottom: 1px solid #292c33 }
+h1 { margin: 0 auto 0 0; font-size: 20px; letter-spacing: -.6px }
+a { color: #c1ccdb; font-size: 13px; text-decoration: none; padding: 4px }
+a:hover { text-decoration: underline }
+main { padding: 8px 18px 16px }
+label { padding: 6px 1px; justify-content: space-between; cursor: pointer }
+#domain { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+input {
+  appearance: none;
+  margin: 0;
+  background: #606c80;
+  width: 38px;
+  height: 22px;
+  border-radius: 14px;
+  padding: 3px;
+  flex: none;
+  cursor: pointer;
+}
+input::before { content: ""; display: block; background: white; width: 16px; height: 16px; border-radius: 50% }
+input:checked { background: var(--mint) }
+input:checked::before { transform: translateX(16px); background: #122621 }
+section { margin: 9px 0 12px; padding: 15px; background: #1a1d23; border: 1px solid #353942; border-radius: 16px }
+h2 { margin: 0; font-size: 15px; color: var(--accent); display: flex; gap: 9px; align-items: center }
+h2::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none }
+.score { gap: 25px; margin: 13px 0; color: #b9c4d3; font-size: 13px }
+#ring { width: 86px; height: 86px; background: conic-gradient(var(--accent) var(--pct,0%),#383e49 0); padding: 6px; border-radius: 50% }
+#value { display: grid; place-items: center; height: 100%; border-radius: 50%; background: #1a1d23; font-size: 29px; color: white }
+.compare { gap: 28px; font-size: 12px; margin-top: 8px }
+.compare strong { display: block; font-size: 20px; color: white }
+#metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; padding-top: 12px; border-top: 1px solid #383e49; color: #c1cad8; font-size: 12px }
+#metrics strong { float: right; color: white; font-size: 13px }
+p { font-size: 13px; color: #d5dae3; margin: 12px 0 0; overflow-wrap: anywhere }
+p:empty { display: none }
+button { width: 100%; border: 0; border-radius: 10px; padding: 10px; background: var(--mint); color: #10251e; font: inherit; font-weight: 650; cursor: pointer }
+#restore { background: #282c36; color: #e7ebf2; margin-top: 8px }
+button:enabled:hover { filter: brightness(1.12) }
+:disabled { opacity: .55; cursor: default }
+:focus-visible { outline: 2px solid white; outline-offset: 3px }
+@media (forced-colors: active) {
+  input { appearance: auto }
+  input::before { display: none }
+  button, #ring { border: 1px solid ButtonText }
+}

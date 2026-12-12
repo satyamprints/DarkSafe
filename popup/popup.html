@@ -1,16 +1,44 @@
-<!doctype html><meta charset="utf-8"><title>DarkSafe</title>
-<link rel="stylesheet" href="popup.css">
-<header><svg width="30" height="32" viewBox="0 0 30 32"><path fill="#75e2bd" d="M15 1 29 6Q29 26 15 31Q1 26 1 6Z"/><path fill="#122721" d="M14 7a9 9 0 0 0 10 11A9 9 0 1 1 14 7"/></svg>DarkSafe<input id="enabled" type="checkbox" aria-label="Enable DarkSafe"></header>
-<main>
-<label><strong id="domain">Current site</strong><input id="site" type="checkbox"></label>
-<label>Automatic protection<input id="protect" type="checkbox"></label>
-<section>
-<b id="status">Analysing</b>
-<div class="score"><div id="ring"><strong id="value">–</strong></div>
-<div>Readability<div class="compare"><span>Original<strong id="original"></strong></span><span>Dark<strong id="current"></strong></span></div></div></div>
-<div id="metrics"></div>
-<p id="note"></p>
-</section>
-<button id="retry">Retry dark mode</button>
-<button id="restore">Restore original webpage</button>
-</main><script src="popup.js"></script>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DarkSafe</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <header>
+    <svg width="28" height="30" viewBox="0 0 30 32" aria-hidden="true">
+      <path fill="#75e2bd" d="M15 1 29 6Q29 26 15 31Q1 26 1 6Z"/>
+      <path fill="#122721" d="M14 7a9 9 0 0 0 10 11A9 9 0 1 1 14 7"/>
+    </svg>
+    <h1>DarkSafe</h1>
+    <a href="../guide/index.html" target="_blank" rel="noopener" title="Open the guide in a new tab">Guide ↗</a>
+    <input id="enabled" type="checkbox" role="switch" aria-label="Enable DarkSafe on all sites" disabled>
+  </header>
+  <main>
+    <label><strong id="domain">Current site</strong><input id="site" type="checkbox" role="switch" disabled></label>
+    <label>Automatic protection<input id="protect" type="checkbox" role="switch" disabled></label>
+    <section aria-label="Page analysis">
+      <h2 id="status" role="status">Analysing</h2>
+      <div id="report">
+        <div class="score">
+          <div id="ring" aria-hidden="true"><strong id="value">–</strong></div>
+          <div>
+            <div id="caption">Readability out of 100</div>
+            <div class="compare">
+              <span>Original<strong id="original">–</strong></span>
+              <span>Dark<strong id="current">–</strong></span>
+            </div>
+          </div>
+        </div>
+        <div id="metrics"></div>
+      </div>
+      <p id="note" aria-live="polite"></p>
+    </section>
+    <button id="retry" disabled>Retry dark mode</button>
+    <button id="restore" disabled>Restore original webpage</button>
+  </main>
+</body>
+</html>

@@ -2,7 +2,7 @@ const DS=(()=>{
  const limits={fraction:0.1,drop:12};
  function rgb(value){
    if(!/^rgba?\(/.test(value)) return null;
-   const [r,g,b,a=1]=value.match(/[\d.]+/g).map(Number);
+   const [r,g,b,a=1]=value.match(/[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi).map(Number);
    return [r,g,b,a];
  }
  function lum(c){
@@ -29,6 +29,7 @@ const DS=(()=>{
  function visible(e){
    const r=e.getBoundingClientRect();
    return r.width && r.height && r.bottom>0 && r.right>0 && r.top<innerHeight &&
+     (!e.checkVisibility || e.checkVisibility({opacityProperty:true,visibilityProperty:true})) &&
      r.left<innerWidth && getComputedStyle(e).visibility==='visible';
  }
  function read(e){
@@ -36,10 +37,15 @@ const DS=(()=>{
    const icon=e.matches('path,circle,rect,polygon,line,polyline,ellipse');
    const control=e.matches('button,input,select,textarea,[role=button]');
    const link=e.matches('a[href]');
+   const interactive=!!e.closest('a[href],button,input,select,textarea,[role=button],[role=link]');
+   if(e.matches('input') && ['checkbox','radio','range','color','image','file'].includes(e.type)) return null;
+   if(e.ownerSVGElement){
+     const rect=e.ownerSVGElement.getBoundingClientRect();
+     if(rect.width>96 || rect.height>96 || e.closest('defs,mask,clipPath')) return null;
+   }
    if(!own || s.backgroundImage!=='none' || e.shadowRoot ||
       e.matches('img,video,canvas,iframe,object,embed,use')) return null;
-   const text=control || (link && e.innerText?.trim()) ||
-     Array.from(e.childNodes).some(n=>n.nodeType===3 && n.data.trim());
+   const text=control || Array.prototype.some.call(e.childNodes,n=>n.nodeType===3 && n.data.trim());
    if(!text && !icon && !own[3] && !e.matches('html,body')) return;
    for(let p=e;p;p=p.parentElement){
      const style=getComputedStyle(p);
@@ -69,7 +75,8 @@ const DS=(()=>{
      checks.edge=Math.max(checks.edge||0,ratio(bg,outside)/3);
    }
    if(own[3] || e===document.body) checks.surface=lum(bg)>.65?0:1;
-   return {checks,bg,own,control,link,border,color:rgb(s.color)};
+   return {checks,bg,own,control,link,interactive,border,
+     borderVisible:rgb(s.borderTopColor)?.[3]>0,color:rgb(s.color)};
  }
  function issues(before,after){
    if(!after || !before) return [];
@@ -82,7 +89,7 @@ const DS=(()=>{
    let weight=0,loss=0;
    for(const r of rows){
      const m=original?r.before:r.after;
-     const w=m.control||m.link?2:1;
+     const w=m.interactive?2:1;
      const worst=Math.min(1,...Object.entries(m.checks).filter(([k])=>k!=='surface').map(([,v])=>v));
      weight+=w;
      if(worst<1) loss+=w*(1-.5*worst);
@@ -92,8 +99,10 @@ const DS=(()=>{
  }
  function reason(rows,original,current){
    const bad=rows.filter(r=>r.left.length);
-   if(bad.some(r=>(r.after.control||r.after.link)&&r.left.some(k=>k!=='surface')))
+   if(bad.some(r=>r.after.interactive && r.left.some(k=>k!=='surface')))
      return 'An interactive element remained unreadable.';
+   if(bad.some(r=>r.e.matches('html,body') && r.left.includes('surface')))
+     return 'The page background stayed bright.';
    if(bad.length>rows.length*limits.fraction) return 'More than '+limits.fraction*100+'% of evaluated elements still have issues.';
    if(original-current>=limits.drop) return 'Readability dropped by '+(original-current)+' points.';
    return '';

@@ -14,7 +14,7 @@
 
 ## How a decision is made
 
-The engine pauses its stylesheet, collects up to 650 visible candidates and reads original styles. It prioritises changed nodes and bounds the main walk to 2,400 descendants. A dark body with predominantly dark text surfaces can trigger the native-theme shortcut. A 200 ms timer groups DOM changes, scrolling and resizing. The observer disconnects during theme writes.
+The engine pauses its stylesheet, collects up to 650 visible candidates and reads original styles. It prioritises changed nodes and bounds the main walk to 2,400 descendants. A dark body with predominantly dark text surfaces can trigger the native-theme shortcut. A 180 ms timer groups DOM changes, scrolling and resizing. The observer disconnects during theme writes.
 
 The transformer attaches temporary selectors and CSS rules, leaving inline declarations intact. The validator reads styles again, composites translucent backgrounds over ancestors and calculates (lighter luminance + 0.05) / (darker luminance + 0.05). Unsupported measurements are omitted. Ordinary text targets 4.5, large text 3, and measurable icon paint and control edges 3. Large means 24 CSS pixels or 18.66 at weight 700 or higher.
 
@@ -34,6 +34,7 @@ Use Node.js and a Chromium or Chrome for Testing executable supporting unpacked 
 npm install --no-save --package-lock=false playwright-core
 $env:CHROMIUM = Read-Host 'Full path to Chromium executable'
 node tests/smoke.cjs
+node tests/robustness.cjs
 ```
 
 The test creates a temporary profile, starts a loopback server and expects PASS. It exercises the three scenarios, popup metrics, restore, persistence, retry, inserted content, image filtering, native theme detection and two contrast endpoints. For manual checks, follow [HOW_TO.md](HOW_TO.md). Check focus states, artwork and layout separately. The test does not compare pixels or establish universal browser compatibility.
@@ -41,3 +42,7 @@ The test creates a temporary profile, starts a loopback server and expects PASS.
 ## Reporting a problem
 
 Include browser version, viewport size, reproduction steps, expected behaviour, actual popup counts and whether Restore fixes it. Share a minimal HTML example or public URL when possible. Remove personal information from screenshots and URLs.
+
+## Package the extension
+
+Run `python package_release.py` to produce the runtime ZIP. Extract it and set `EXTENSION_DIR` to the absolute extracted folder before running both suites to test the packaged build. The extension uses a constructed stylesheet, a temporary transition guard and viewport sampling to reach deep scroll positions. A page with no measurable content retains its original colours. An unmeasurable interactive regression or persistently bright document surface can also trigger rollback.

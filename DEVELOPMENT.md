@@ -1,0 +1,43 @@
+# Engine and testing guide
+
+## Source map
+
+| File | Responsibility |
+| --- | --- |
+| manifest.json | Browser entry points, storage permission and script order |
+| engine/validator.js | Colour parsing, alpha compositing, visibility, contrast, scoring and rollback limits |
+| engine/transform.js | Dynamic stylesheet, repair rules, isolation and cleanup |
+| content.js | Sampling, baseline comparison, recovery, observation and site preferences |
+| popup/ | Display and controls connected to the active tab by extension messages |
+| demo/ and start_demo.py | Local scenarios and optional loopback server |
+| tests/smoke.cjs | Browser integration test and contrast sanity checks |
+
+## How a decision is made
+
+The engine pauses its stylesheet, collects up to 650 visible candidates and reads original styles. It prioritises changed nodes and bounds the main walk to 2,400 descendants. A dark body with predominantly dark text surfaces can trigger the native-theme shortcut. A 200 ms timer groups DOM changes, scrolling and resizing. The observer disconnects during theme writes.
+
+The transformer attaches temporary selectors and CSS rules, leaving inline declarations intact. The validator reads styles again, composites translucent backgrounds over ancestors and calculates (lighter luminance + 0.05) / (darker luminance + 0.05). Unsupported measurements are omitted. Ordinary text targets 4.5, large text 3, and measurable icon paint and control edges 3. Large means 24 CSS pixels or 18.66 at weight 700 or higher.
+
+Each measured ratio is divided by its target. A new failure occurs below 1 if the baseline passed or the normalised result fell by more than 0.05. A bright surface above luminance 0.65 is a separate dark-theme check. Recovery remeasures after recolouring and after component isolation. Restored islands may stay bright.
+
+## Score and rollback
+
+Each evaluated row weighs 1, or 2 for links and controls. Let r be its lowest normalised non-surface ratio, capped at 1. A failing row loses 1 − 0.5 × r of its weight. An unresolved transformed row loses an additional 0.35 of its weight. The score is 100 times the remaining weight fraction, rounded and floored at zero. Surface-only rows contribute weight, so the number is a heuristic.
+
+With protection on, any remaining interactive contrast regression, more than 10% unresolved rows or a score drop of at least 12 points triggers rollback. Tune fraction and drop in engine/validator.js. A serious button failure can therefore override a high score.
+
+## Run the tests
+
+Use Node.js and a Chromium or Chrome for Testing executable supporting unpacked extensions. From the root in PowerShell, install the test-only dependency and set the executable path.
+
+```powershell
+npm install --no-save --package-lock=false playwright-core
+$env:CHROMIUM = Read-Host 'Full path to Chromium executable'
+node tests/smoke.cjs
+```
+
+The test creates a temporary profile, starts a loopback server and expects PASS. It exercises the three scenarios, popup metrics, restore, persistence, retry, inserted content, image filtering, native theme detection and two contrast endpoints. For manual checks, follow [HOW_TO.md](HOW_TO.md). Check focus states, artwork and layout separately. The test does not compare pixels or establish universal browser compatibility.
+
+## Reporting a problem
+
+Include browser version, viewport size, reproduction steps, expected behaviour, actual popup counts and whether Restore fixes it. Share a minimal HTML example or public URL when possible. Remove personal information from screenshots and URLs.

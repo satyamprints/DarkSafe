@@ -1,0 +1,8 @@
+*.zip
+*.bundle
+node_modules/
+__pycache__/
+.env*
+.vscode/
+.DS_Store
+Thumbs.db

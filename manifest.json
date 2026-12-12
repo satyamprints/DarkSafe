@@ -1,0 +1,7 @@
+{
+ "manifest_version":3, "name":"DarkSafe", "version":"1.0.0",
+ "description":"Dark mode that knows when to turn itself off.",
+ "permissions":["storage"], "action":{"default_popup":"popup/popup.html"},
+ "content_scripts":[{"matches":["http://*/*","https://*/*","file:///*"],
+ "js":["engine/validator.js","engine/transform.js","content.js"]}]
+}

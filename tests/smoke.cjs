@@ -1,7 +1,7 @@
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const fs=require('fs'),http=require('http'),path=require('path');
-const root=process.cwd();
+const root=path.resolve(process.env.EXTENSION_DIR||'.');
 const server=http.createServer((req,res)=>{
  const name=req.url.split('?')[0];
  if(name==='/ridge.svg') res.setHeader('Content-Type','image/svg+xml');
@@ -60,7 +60,7 @@ server.listen(0,'127.0.0.1',async()=>{
      assert.equal((await state()).status,'Native Dark Mode Detected');
    }
  }
- const ds=require('vm').runInNewContext(fs.readFileSync('engine/validator.js','utf8')+';DS');
+ const ds=require('vm').runInNewContext(fs.readFileSync(path.join(root,'engine/validator.js'),'utf8')+';DS');
  assert.equal(ds.ratio([0,0,0],[255,255,255]),21);
  assert.equal(ds.ratio([10,10,10],[10,10,10]),1);
  assert.deepEqual(errors,[]);

@@ -9,20 +9,20 @@
      if(r.type==='childList'){
        for(const n of r.addedNodes) if(n.nodeType===1) dirty.add(n);
        dirty.add(r.target);
-     }else dirty.add(r.target.parentElement||r.target);
+     }else dirty.add(r.type==='attributes'?r.target:r.target.parentElement);
      if(dirty.size>=80) break;
    }
    schedule();
  });
  function schedule(){
-   if(!timer) timer=setTimeout(()=>{timer=null;run(false)},200);
+   if(!timer) timer=setTimeout(()=>{timer=null;run(false)},180);
  }
  function stop(){
    observer.disconnect();
    clearTimeout(timer);
    timer=null;
    dirty.clear();
-   removeEventListener('scroll',schedule);
+   removeEventListener('scroll',schedule,true);
    removeEventListener('resize',schedule);
  }
  function collect(){
@@ -44,13 +44,42 @@
        add(e);
      }
    }
+   // Hit testing reaches scrolled content even deep in long or virtualised lists.
+   const hits=new Set();
+   for(let y=12;y<innerHeight;y+=Math.max(60,innerHeight/20)){
+     for(const x of [.14,.5,.86]){
+       const hit=document.elementFromPoint(innerWidth*x,y);
+       if(!hit || hits.has(hit)) continue;
+       hits.add(hit);
+       for(let p=hit;p && !seen.has(p);p=p.parentElement) add(p);
+     }
+   }
    for(const root of dirty) walk(root,45);
    dirty.clear();
-   for(let y=30;y<innerHeight;y+=150){
-     for(let p=document.elementFromPoint(innerWidth/2,y);p;p=p.parentElement) add(p);
+   for(const hit of hits){
+     if(hit.matches('html,body')) continue;
+     walk(hit,20);
+     let prev=hit.previousElementSibling,next=hit.nextElementSibling;
+     for(let i=0;i<4;i++){
+       if(prev){walk(prev,10);prev=prev.previousElementSibling}
+       if(next){walk(next,10);next=next.nextElementSibling}
+     }
    }
    walk(document.body,2400);
    return list;
+ }
+ function nativeDark(rows){
+   const text=rows.filter(r=>r.before.checks.ink!=null);
+   if(text.length && text.filter(r=>DS.lum(r.before.bg)<.18).length<text.length*.6) return false;
+   const bg=DS.background(document.body);
+   if(bg && DS.lum(bg)<.15) return true;
+   let dark=0;
+   for(const x of [.2,.5,.8]) for(const y of [.2,.5,.8]){
+     const e=document.elementFromPoint(innerWidth*x,innerHeight*y);
+     const surface=e && DS.background(e);
+     if(surface && DS.lum(surface)<.15) dark++;
+   }
+   return dark>=6;
  }
  function validate(rows){
    for(const r of rows){
@@ -71,18 +100,29 @@
          return;
        }
      }
+     if(!chrome.runtime.id || !document.body || !(document.body instanceof HTMLBodyElement)){
+       stop();
+       theme.reset();
+       state.status='Disabled';
+       return;
+     }
      if(theme.size()>4500) theme.reset();
      theme.pause();
      const all=collect().map(e=>({e,before:DS.read(e)}));
      const rows=all.filter(r=>r.before);
-     const bg=DS.background(document.body);
-     const text=rows.filter(r=>r.before.checks.ink);
-     if(bg && DS.lum(bg)<.15 && (!text.length ||
-       text.filter(r=>DS.lum(r.before.bg)<.18).length>=text.length*.6)){
+     if(nativeDark(rows)){
        theme.reset();
        Object.assign(state,{status:'Native Dark Mode Detected',original:DS.score(rows,true),
          current:null,evaluated:rows.length,unsupported:all.filter(r=>r.before===null).length,
-         detected:null,repaired:null,excluded:null,left:null});
+         detected:null,repaired:null,excluded:null,left:null,message:''});
+       watch();
+       return;
+     }
+     if(!rows.some(r=>Object.keys(r.before.checks).some(k=>k!=='surface'))){
+       theme.reset();
+       Object.assign(state,{status:'Partially Protected',original:null,current:null,evaluated:0,
+         unsupported:all.filter(r=>r.before===null).length,detected:null,repaired:null,excluded:null,left:null,
+         message:'No measurable text or icons yet. Original colours retained.'});
        watch();
        return;
      }
@@ -109,10 +149,12 @@
        for(const r of rows) if(excluded.some(e=>e.contains(r.e)))
          r.left=r.left.filter(k=>k!=='surface');
      }
+     theme.finish();
      const valid=rows.filter(r=>r.after);
      const original=DS.score(valid,true),current=DS.score(valid);
      const left=valid.filter(r=>r.left.length).length;
-     const why=prefs.protect && DS.reason(valid,original,current);
+     const why=prefs.protect && (rows.some(r=>r.before.interactive && !r.after)
+       ?'An interactive element could no longer be checked.':DS.reason(valid,original,current));
      const report={original,current,evaluated:valid.length,
        unsupported:all.filter(r=>r.before===null).length+rows.length-valid.length,
        detected:problems.length,repaired,excluded:excluded.length,left,
@@ -124,7 +166,11 @@
        stop();
        theme.reset();
        site={...site,failure:report};
-       chrome.storage.local.set({[key]:site}).catch(console.error);
+       prefs[key]=site;
+       chrome.storage.local.set({[key]:site}).catch(error=>{
+         console.error('DarkSafe could not remember this site',error);
+         state.message+=' This setting could not be saved.';
+       });
        return;
      }
    }catch(error){
@@ -140,17 +186,22 @@
  function watch(){
    observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,
      attributes:true,attributeFilter:['class','style','hidden','open','fill','stroke']});
-   addEventListener('scroll',schedule,{passive:true});
+   addEventListener('scroll',schedule,{passive:true,capture:true});
    addEventListener('resize',schedule);
  }
- async function load(){
-   prefs=await chrome.storage.local.get(defaults);
+ let generation=0;
+ async function load(force=false){
+   const ticket=++generation;
+   const next=await chrome.storage.local.get(defaults);
+   if(ticket!==generation) return;
+   if(!force && JSON.stringify(prefs)===JSON.stringify(next)) return;
+   prefs=next;
    site=prefs[key];
    run();
  }
  chrome.storage.onChanged.addListener((changes,area)=>{
    if(area==='local' && (changes.enabled||changes.protect||changes[key])){
-     if(changes[key]?.newValue?.failure && state.status==='Automatically Reverted' &&
+     if(changes[key]?.newValue?.failure && state.status==='Automatically Reverted' && !state.remembered &&
         !changes.enabled && !changes.protect) return;
      load().catch(console.error);
    }
@@ -162,10 +213,17 @@
      if(action==='retry') await chrome.storage.local.set({enabled:true,[key]:{enabled:true}});
      else if(action==='site') await chrome.storage.local.set({[key]:{...site,enabled:request.value}});
      else if(['enabled','protect'].includes(action)) await chrome.storage.local.set({[action]:request.value});
-     await load();
+     await load(action==='retry');
      reply(state);
    })().catch(err=>{console.error(err);reply({error:err.message})});
    return true;
  });
- load().catch(console.error);
+ addEventListener('pageshow',event=>{
+   if(event.persisted) load(true).catch(console.error);
+ });
+ load().catch(error=>{
+   console.error('DarkSafe preferences unavailable',error);
+   state.status='Disabled';
+   state.message='Preferences unavailable. Refresh this tab to try again.';
+ });
 })();

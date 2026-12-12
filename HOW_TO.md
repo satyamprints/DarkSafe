@@ -2,7 +2,11 @@
 
 ## Install and update
 
-Follow the [installation steps](README.md). Pick the extracted root folder, not the ZIP or the demo subfolder. Pin the extension from the browser's Extensions menu. After editing or replacing files, click Reload on the extension card, then refresh the webpage.
+Follow the [installation steps](INSTALL.txt). Pick the extracted root folder, not the ZIP or the demo subfolder. Pin the extension from the browser's Extensions menu. After editing or replacing files, click Reload on the extension card, then refresh the webpage.
+
+## Settings and saved sites
+
+Select **Guide** in the popup or open the extension options. Use **Reset** beside a hostname to clear its override and failure report. An open tab may immediately run another check. The demo below is only in the full source tree.
 
 ## Controls
 

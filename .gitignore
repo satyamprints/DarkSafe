@@ -1,4 +1,5 @@
 *.zip
+!DarkSafe-[0-9]*.zip
 *.bundle
 node_modules/
 __pycache__/

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DarkSafe · Settings and help</title>
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <header>
+    <svg aria-hidden="true" width="30" height="32" viewBox="0 0 30 32">
+      <path fill="#75e2bd" d="M15 1 29 6Q29 26 15 31Q1 26 1 6Z"/>
+      <path fill="#122721" d="M14 7a9 9 0 0 0 10 11A9 9 0 1 1 14 7"/>
+    </svg>
+    DarkSafe <span id="version"></span>
+  </header>
+  <main>
+    <h1>Settings and help</h1>
+    <p>Pin DarkSafe from your browser’s Extensions menu, then refresh a webpage. Click the shield to see what changed or switch dark mode off for that site.</p>
+    <div class="columns">
+      <div>
+        <section aria-labelledby="global">
+          <h2 id="global">All sites</h2>
+          <label>
+            <span>Dark mode<small>Keep sites with a detected dark theme as they are.</small></span>
+            <input id="enabled" type="checkbox" role="switch" disabled>
+          </label>
+          <label>
+            <span>Automatic protection<small>Repair contrast problems and restore the page if key controls stay unreadable.</small></span>
+            <input id="protect" type="checkbox" role="switch" disabled>
+          </label>
+        </section>
+        <p id="notice" role="status"></p>
+        <section aria-labelledby="sites">
+          <h2 id="sites" tabindex="-1">Saved sites</h2>
+          <p>Reset clears a site’s preference and last failure. Open tabs may immediately retry dark mode.</p>
+          <ul id="list"></ul>
+          <p id="empty">Loading…</p>
+        </section>
+      </div>
+      <aside aria-label="Using DarkSafe">
+        <h2>Quick help</h2>
+        <details open>
+          <summary>How do I undo a change?</summary>
+          <p>In the popup, choose <strong>Restore original webpage</strong> to disable DarkSafe for this site. <strong>Retry dark mode</strong> clears its saved failure and turns on both the site and global switches.</p>
+        </details>
+        <details>
+          <summary>What does the score mean?</summary>
+          <p>Higher scores mean better measured readability across a sample of visible elements. The popup compares original and dark colours. After a rollback, the dark score describes the rejected result.</p>
+          <p>Gradients, images, embedded content and other complex surfaces can be hard to measure. Unsupported elements do not count toward the score.</p>
+        </details>
+        <details>
+          <summary>Why is a page unchanged?</summary>
+          <p>Refresh the tab, check extension site access and check both switches for global and site dark mode. The browser blocks extensions on internal pages and some stores. DarkSafe also skips detected dark themes and remembers failed attempts.</p>
+          <p>For local HTML files, enable <strong>Allow access to file URLs</strong> in the extension’s browser settings. Local files share one site preference.</p>
+        </details>
+        <details>
+          <summary>What stays on my device?</summary>
+          <p>DarkSafe reads page styles to measure contrast. It stores settings, site names and failure summaries locally in your browser. It sends no page content or reports to a server.</p>
+        </details>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

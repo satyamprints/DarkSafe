@@ -8,6 +8,10 @@ Follow the [installation steps](INSTALL.txt). Pick the extracted root folder, no
 
 Select **Guide** in the popup or open the extension options. Use **Reset** beside a hostname to clear its override and failure report. An open tab may immediately run another check. The demo below is only in the full source tree.
 
+## Settings and saved sites
+
+Select **Guide** in the popup or open the extension options. Use **Reset** beside a hostname to clear its override and failure report. An open tab may immediately run another check. The demo below is only in the full source tree.
+
 ## Controls
 
 | Control | Effect |

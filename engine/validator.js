@@ -37,7 +37,7 @@ const DS=(()=>{
    const icon=e.matches('path,circle,rect,polygon,line,polyline,ellipse');
    const control=e.matches('button,input,select,textarea,[role=button]');
    const link=e.matches('a[href]');
-   const interactive=!!e.closest('a[href],button,input,select,textarea,[role=button],[role=link]');
+   const interactive=!!e.closest('a[href],button,input,select,textarea,[role=button],[role=link],[role=menuitem],[role=tab],[tabindex]:not([tabindex="-1"])');
    if(e.matches('input') && ['checkbox','radio','range','color','image','file'].includes(e.type)) return null;
    if(e.ownerSVGElement){
      const rect=e.ownerSVGElement.getBoundingClientRect();

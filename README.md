@@ -6,9 +6,14 @@ DarkSafe is a Manifest V3 extension for Chrome and Edge. It checks whether chang
 
 ## Install on desktop
 
-Download the [DarkSafe 1.1.0 extension ZIP](DarkSafe-1.1.0.zip) and follow the [step-by-step installation instructions](INSTALL.txt). This ZIP contains the installable extension only; the source tree also contains the optional demo, tests and packaging script. Open **Guide** from the popup to manage saved sites.
+1. Download and extract the [DarkSafe 1.1.0 extension ZIP](https://raw.githubusercontent.com/satyamprints/DarkSafe/main/DarkSafe-1.1.0.zip).
+2. Open `chrome://extensions` in Chrome, `edge://extensions` in Edge or `brave://extensions` in Brave.
+3. Enable **Developer mode**, select **Load unpacked** and choose the extracted folder containing `manifest.json`.
+4. Pin DarkSafe and refresh any open webpages. Open **Guide** from the popup to manage saved sites.
 
-## Try the source version in two minutes
+The extension requires no account, build step or server. Python is needed only if you use the optional local demo launcher. See [INSTALL.txt](INSTALL.txt) for update and removal instructions.
+
+## Run the local demo
 
 1. Download the source ZIP and extract it, or clone this repository.
 2. Open `chrome://extensions` or `edge://extensions`. Enable **Developer mode**, click **Load unpacked** and select the folder containing `manifest.json`.
@@ -25,10 +30,14 @@ Download the [DarkSafe 1.1.0 extension ZIP](DarkSafe-1.1.0.zip) and follow the [
 | B · Repair | A button label and two SVG shapes keep dark paint on a dark surface | Automatically Repaired |
 | C · Rollback | A button locks both its ink and its transparent background | Automatically Reverted |
 
-The demo uses ordinary CSS. The extension has no scenario-specific branches. After C, return to A and click **Retry dark mode**. All three pages share a hostname and therefore the same saved failure.
+Keep **Automatic protection** on and visit A, B and C in order. In C, open the popup after the original colours return to see why DarkSafe rolled back. After C, return to A and click **Retry dark mode** to clear the saved failure. All three pages share a hostname.
+
+The demo uses ordinary CSS and exercises the same recovery logic as other pages.
 
 ## Privacy and coverage
 
 The content script runs on HTTP and HTTPS pages and permitted local files to inspect page elements and apply a removable stylesheet. DarkSafe uses browser-local storage for preferences and per-hostname failure summaries. These records can reveal which hosts failed. No page contents or statistics are sent to a server. The optional demo server listens only on the local computer and serves the demo directory.
 
-The score describes a sample of visible elements. It cannot certify accessibility. Gradients, overlays, animation, canvas, embedded frames, shadow DOM and complex SVGs can be skipped or measured incorrectly. Test important pages manually. Use **Restore original webpage** whenever the result looks wrong.
+The score describes a sample of visible elements. It cannot certify accessibility. Gradients, overlays, animation, canvas, embedded frames, shadow DOM and complex SVGs can be skipped or measured incorrectly.
+
+With **Automatic protection** enabled, DarkSafe tries to repair readability problems and restores the original page automatically if serious problems remain. If you spot a problem DarkSafe missed, select **Restore original webpage** in the popup.

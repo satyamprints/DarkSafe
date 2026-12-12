@@ -73,6 +73,9 @@
    if(text.length && text.filter(r=>DS.lum(r.before.bg)<.18).length<text.length*.6) return false;
    const bg=DS.background(document.body);
    if(bg && DS.lum(bg)<.15) return true;
+   // A dark footer can fill the viewport on an otherwise light page.
+   // Only infer a native theme from the viewport near the top of the page.
+   if(window.scrollY>32) return false;
    let dark=0;
    for(const x of [.2,.5,.8]) for(const y of [.2,.5,.8]){
      const e=document.elementFromPoint(innerWidth*x,innerHeight*y);

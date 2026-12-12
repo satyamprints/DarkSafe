@@ -19,7 +19,10 @@ DS.createTheme=function(){
      const id=++next;
      e.setAttribute(attr,id);
      const css=sheet;
-     const index=css.insertRule('['+attr+'="'+id+'"]{}',css.cssRules.length);
+     // Override ordinary author !important rules, while leaving inline
+     // !important declarations to the existing repair/rollback checks.
+     const selector='['+attr+'="'+id+'"]:is(*,#'+attr+'#'+attr+')';
+     const index=css.insertRule(selector+'{}',css.cssRules.length);
      entry=css.cssRules[index];
      entries.set(e,entry);
    }

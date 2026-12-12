@@ -11,6 +11,7 @@ const id = createHash('sha256').update(extension, process.platform === 'win32' ?
   .digest('hex').slice(0,32).replace(/./g, x => String.fromCharCode(97+parseInt(x,16)));
 const fixtures = {
   basic: '<p id="card">Reading list</p>',
+  footer: '<header id="masthead"><a href="#foot"><span>Train menu</span></a></header><main>Book tickets</main><footer id="foot">Help and support</footer>',
   transition: '<p id="card">Transitioned text</p>',
   native: '<main id="app"><h1>Letters</h1><p>Indigo night</p><p>Already dark</p></main>',
   long: '<p class="row">Article</p>'.repeat(3000),
@@ -22,6 +23,10 @@ const fixtures = {
 const css = `
   body { margin:0; color:#111; background:white; }
   p { margin:0; }
+  #masthead { position:sticky; top:0; background:#fff; padding:20px; }
+  #masthead a span { color:#111!important; }
+  .footer main { height:1200px; }
+  #foot { height:700px; background:#262046; color:white; padding:20px; }
   .row { height:40px; background:white; color:black; }
   .feed { height:320px; overflow:auto; }
   .transition body, .transition p { transition:color 12s, background-color 12s; }
@@ -94,6 +99,16 @@ async function run() {
         await light();
         await popup.evaluate(()=>chrome.storage.local.remove('site:127.0.0.1'));
         await dark();
+      },
+      async 'sticky navigation stays readable above a dark footer'() {
+        await open('footer');
+        const ink=()=>page.locator('#masthead span').evaluate(e=>getComputedStyle(e).color);
+        assert.notEqual(await ink(),'rgb(17, 17, 17)');
+        await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
+        await page.waitForTimeout(650);
+        assert.notEqual((await state()).status,'Native Dark Mode Detected');
+        await dark();
+        assert.notEqual(await ink(),'rgb(17, 17, 17)');
       },
       async 'native dark app on white body'() {
         const s = await open('native');

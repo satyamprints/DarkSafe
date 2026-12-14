@@ -1,9 +1,36 @@
 const DS=(()=>{
  const limits={fraction:0.1,drop:12};
+ const colorCache=new Map();
+ let sampler;
  function rgb(value){
-   if(!/^rgba?\(/.test(value)) return null;
-   const [r,g,b,a=1]=value.match(/[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi).map(Number);
-   return [r,g,b,a];
+   if(!value) return null;
+   if(/^rgba?\(/.test(value)){
+     const channels=value.match(/[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi)?.map(Number);
+     if(channels&&(channels.length===3||channels.length===4)&&!value.includes('%')){
+       const [r,g,b,a=1]=channels;
+       return [r,g,b,a];
+     }
+   }
+   if(!/^(?:rgba?|hsla?|hwb|(?:ok)?lab|(?:ok)?lch|color)\(/.test(value)) return null;
+   if(colorCache.has(value)) return colorCache.get(value);
+   let result=null;
+   if(typeof CSS!=='undefined'&&CSS.supports('color',value)){
+     if(sampler===undefined){
+       const canvas=document.createElement('canvas');
+       canvas.width=canvas.height=1;
+       sampler=canvas.getContext('2d',{colorSpace:'srgb',willReadFrequently:true});
+     }
+     if(sampler){
+       sampler.clearRect(0,0,1,1);
+       sampler.fillStyle=value;
+       sampler.fillRect(0,0,1,1);
+       const [r,g,b,a]=sampler.getImageData(0,0,1,1).data;
+       result=[r,g,b,a/255];
+     }
+   }
+   if(colorCache.size>=512) colorCache.clear();
+   colorCache.set(value,result);
+   return result;
  }
  function lum(c){
    return c.slice(0,3).reduce((sum,v,i)=>{
@@ -21,6 +48,11 @@ const DS=(()=>{
    for(let p=e;p;p=p.parentElement){
      const s=getComputedStyle(p),c=rgb(s.backgroundColor);
      if(!c || s.backgroundImage!=='none') return null;
+     for(const kind of ['before','after']){
+       const pseudo=getComputedStyle(p,'::'+kind);
+       if(pseudo.content!=='none'&&pseudo.display!=='none'&&pseudo.visibility==='visible'&&
+          pseudo.backgroundImage!=='none') return null;
+     }
      layers.push(c);
      if(c[3]===1) break;
    }
@@ -31,6 +63,12 @@ const DS=(()=>{
    return r.width && r.height && r.bottom>0 && r.right>0 && r.top<innerHeight &&
      (!e.checkVisibility || e.checkVisibility({opacityProperty:true,visibilityProperty:true})) &&
      r.left<innerWidth && getComputedStyle(e).visibility==='visible';
+ }
+ function generatedText(e,kind){
+   const style=getComputedStyle(e,'::'+kind),content=style.content;
+   if(kind==='marker') return getComputedStyle(e).display==='list-item'&&
+     style.display!=='none'&&style.visibility==='visible';
+   return content!=='none'&&content!=='normal'&&content!=='""'&&content!=="''";
  }
  function read(e){
    const s=getComputedStyle(e),own=rgb(s.backgroundColor);
@@ -45,23 +83,49 @@ const DS=(()=>{
    }
    if(!own || s.backgroundImage!=='none' || e.shadowRoot ||
       e.matches('img,video,canvas,iframe,object,embed,use')) return null;
-   const text=control || Array.prototype.some.call(e.childNodes,n=>n.nodeType===3 && n.data.trim());
+   const text=control || Array.prototype.some.call(e.childNodes,n=>n.nodeType===3 && n.data.trim()) ||
+     generatedText(e,'before') || generatedText(e,'after') || generatedText(e,'marker');
    if(!text && !icon && !own[3] && !e.matches('html,body')) return;
    for(let p=e;p;p=p.parentElement){
      const style=getComputedStyle(p);
-     if(style.opacity!=='1'||style.filter!=='none'||style.mixBlendMode!=='normal') return null;
+     if(style.filter!=='none'||style.mixBlendMode!=='normal') return null;
    }
    const bg=background(e),checks={};
    if(!bg) return null;
-   function check(k,color,min,base=bg){
+   function check(k,color,min,base=bg,opacity=1){
      const c=rgb(color);
      if(!c) return false;
-     checks[k]=ratio(over(c,base),base)/min;
+     checks[k]=ratio(over([c[0],c[1],c[2],c[3]*opacity],base),base)/min;
      return true;
    }
    const size=parseFloat(s.fontSize);
    const large=size>=24 || (size>=18.66 && parseInt(s.fontWeight)>=700);
    if(text && !check('ink',s.webkitTextFillColor||s.color,large?3:4.5)) return null;
+   const hintStyle=e.matches('input[placeholder]:placeholder-shown,textarea[placeholder]:placeholder-shown')&&
+     e.getAttribute('placeholder').trim()?getComputedStyle(e,'::placeholder'):null;
+   let hintColor=null;
+   if(hintStyle&&hintStyle.visibility==='visible'&&+hintStyle.opacity>0){
+     const hintSize=parseFloat(hintStyle.fontSize);
+     const largeHint=hintSize>=24||(hintSize>=18.66&&parseInt(hintStyle.fontWeight)>=700);
+     hintColor=rgb(hintStyle.webkitTextFillColor||hintStyle.color);
+     check('hint',hintStyle.webkitTextFillColor||hintStyle.color,largeHint?3:4.5,bg,+hintStyle.opacity);
+   }
+   const pseudo={};
+   for(const kind of ['before','after','marker']){
+     const style=getComputedStyle(e,'::'+kind);
+     if(!generatedText(e,kind)||style.display==='none'||style.visibility!=='visible') continue;
+     if(style.backgroundImage!=='none') continue;
+     const color=rgb(style.webkitTextFillColor||style.color);
+     const ownBg=rgb(style.backgroundColor);
+     const pseudoBg=ownBg?over(ownBg,bg):bg;
+     if(!color) continue;
+     const opacity=parseFloat(style.opacity);
+     const alpha=Number.isFinite(opacity)?opacity:1;
+     const pseudoSize=parseFloat(style.fontSize);
+     const pseudoLarge=pseudoSize>=24||(pseudoSize>=18.66&&parseInt(style.fontWeight)>=700);
+     checks[kind]=ratio(over([color[0],color[1],color[2],color[3]*alpha],pseudoBg),pseudoBg)/(pseudoLarge?3:4.5);
+     pseudo[kind]={color,background:pseudoBg,opacity:alpha};
+   }
    if(icon){
      for(const k of ['fill','stroke']){
        if(s[k]!=='none' && (s[k+'Opacity']!=='1'||!check(k,s[k],3))) return null;
@@ -75,7 +139,7 @@ const DS=(()=>{
      checks.edge=Math.max(checks.edge||0,ratio(bg,outside)/3);
    }
    if(own[3] || e===document.body) checks.surface=lum(bg)>.65?0:1;
-   return {checks,bg,own,control,link,interactive,border,
+   return {checks,bg,own,control,link,interactive,border,pseudo,hint:hintColor,
      borderVisible:rgb(s.borderTopColor)?.[3]>0,color:rgb(s.color)};
  }
  function issues(before,after){
@@ -99,6 +163,8 @@ const DS=(()=>{
  }
  function reason(rows,original,current){
    const bad=rows.filter(r=>r.left.length);
+   if(bad.some(r=>r.after.interactive && r.left.includes('edge')))
+     return 'An interactive control boundary remained below the contrast target.';
    if(bad.some(r=>r.after.interactive && r.left.some(k=>k!=='surface')))
      return 'An interactive element remained unreadable.';
    if(bad.some(r=>r.e.matches('html,body') && r.left.includes('surface')))

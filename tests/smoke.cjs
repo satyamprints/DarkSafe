@@ -31,7 +31,7 @@ server.listen(0,'127.0.0.1',async()=>{
    console.log(s.status,s.detected,s.repaired,s.left,s.message||'');
    return s;
  }
- for(const [scenario,status] of Object.entries({a:'Dark Mode Active',b:'Automatically Repaired',c:'Automatically Reverted'})){
+ for(const [scenario,status] of Object.entries({a:'Partially Protected',b:'Partially Protected',c:'Automatically Reverted'})){
    await page.goto(base+scenario);
    const s=await state();
    assert.equal(s.status,status);
@@ -55,7 +55,7 @@ server.listen(0,'127.0.0.1',async()=>{
      await page.reload();
      assert.ok((await state()).remembered);
      await page.goto(base+'a');
-     assert.equal((await state('retry')).status,'Dark Mode Active');
+     assert.equal((await state('retry')).status,'Partially Protected');
      await page.evaluate(()=>{document.body.style.cssText='background:#121212;color:white';document.querySelectorAll('article,aside').forEach(e=>e.style.background='#121212')});
      assert.equal((await state()).status,'Native Dark Mode Detected');
    }

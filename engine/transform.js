@@ -3,7 +3,7 @@ DS.createTheme=function(){
  const attr='data-ds-'+crypto.getRandomValues(new Uint32Array(2)).join('-');
  // Prevent colour transitions from reporting intermediate values during synchronous checks.
  const guard=new CSSStyleSheet();
- guard.replaceSync('['+attr+'],['+attr+']::placeholder{transition-duration:0s!important;transition-delay:0s!important}');
+ guard.replaceSync('['+attr+']{transition-duration:0s!important;transition-delay:0s!important}');
  function attach(style){
    if(!document.adoptedStyleSheets.includes(style)) document.adoptedStyleSheets.push(style);
  }
@@ -13,27 +13,24 @@ DS.createTheme=function(){
  }
  const entries=new Map();
  let next=0;
- function paint(e,props,kind='element'){
+ function paint(e,props){
    let entry=entries.get(e);
    if(!entry){
-     entry={id:++next,rules:new Map()};
-     e.setAttribute(attr,entry.id);
+     const id=++next;
+     e.setAttribute(attr,id);
+     const css=sheet;
+     // Override ordinary author !important rules, while leaving inline
+     // !important declarations to the existing repair/rollback checks.
+     const selector='['+attr+'="'+id+'"]:is(*,#'+attr+'#'+attr+')';
+     const index=css.insertRule(selector+'{}',css.cssRules.length);
+     entry=css.cssRules[index];
      entries.set(e,entry);
    }
-   let rule=entry.rules.get(kind);
-   if(!rule){
-     // Keep the high-specificity selector so author !important rules cannot override repairs.
-     const selector='['+attr+'="'+entry.id+'"]:is(*,#'+attr+'#'+attr+')'+
-       (kind==='element'?'':kind==='hint'?'::placeholder':'::'+kind);
-     const index=sheet.insertRule(selector+'{}',sheet.cssRules.length);
-     rule=sheet.cssRules[index];
-     entry.rules.set(kind,rule);
-   }
-   for(const [k,v] of Object.entries(props)) rule.style.setProperty(k,v,'important');
+   for(const [k,v] of Object.entries(props)) entry.style.setProperty(k,v,'important');
  }
  function clear(e){
-   const entry=entries.get(e);
-   if(entry) for(const rule of entry.rules.values()) rule.style.cssText='';
+   const rule=entries.get(e);
+   if(rule) rule.style.cssText='';
  }
  function transform(e,m){
    clear(e);
@@ -54,24 +51,13 @@ DS.createTheme=function(){
      props.color=DS.lum(m.color)<.055?'#f1f4fa':'#c2cada';
    if(m.border && m.borderVisible) props['border-color']=m.control?'#919eae':'#414955';
    if(Object.keys(props).length) paint(e,props);
-   if(m.checks.hint!=null&&m.hint&&DS.lum(m.bg)>.65&&DS.lum(m.hint)<.18)
-     paint(e,{color:'#c2cada','-webkit-text-fill-color':'#c2cada',opacity:1},'hint');
-   for(const [kind,pseudo] of Object.entries(m.pseudo||{})){
-     if(DS.lum(pseudo.background)>.65 && DS.lum(pseudo.color)<.18)
-       paint(e,{color:'#c2cada','-webkit-text-fill-color':'#c2cada'},kind);
-   }
  }
  function repair(r){
    const props={};
-   const pseudoProps={};
    const light=!r.left.includes('surface') && DS.lum(r.after.bg)>.179;
    const ink=light?'#000000':'#ffffff';
    for(const k of r.left){
      if(k==='surface') props['background-color']='#1b2028';
-     else if(['before','after','marker'].includes(k))
-       pseudoProps[k]={color:ink,'-webkit-text-fill-color':ink};
-     else if(k==='hint')
-       paint(r.e,{color:ink,'-webkit-text-fill-color':ink,opacity:1},'hint');
      else if(k==='edge'){
        props['border-color']='#b4becd';
        if(!r.after.border){
@@ -83,8 +69,7 @@ DS.createTheme=function(){
        props['-webkit-text-fill-color']=ink;
      } else props[k]=ink;
    }
-   if(Object.keys(props).length) paint(r.e,props);
-   for(const [kind,styles] of Object.entries(pseudoProps)) paint(r.e,styles,kind);
+   paint(r.e,props);
  }
  function isolate(e,rows){
    for(const el of entries.keys()) if(e.contains(el)) clear(el);
@@ -109,9 +94,9 @@ DS.createTheme=function(){
    attach(guard);
    attach(sheet);
    sheet.disabled=true;
-   for(const [e,rules] of entries) if(!e.isConnected){
+   for(const [e,rule] of entries) if(!e.isConnected){
      e.removeAttribute(attr);
-     for(const rule of rules.rules.values()) rule.style.cssText='';
+     rule.style.cssText='';
      entries.delete(e);
    }
  }

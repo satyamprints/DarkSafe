@@ -10,7 +10,7 @@ DarkSafe compares the same visible elements before and after applying a dark pal
 
 1. **Repair** individual colours, borders and icon paint.
 2. **Isolate** a troublesome component by removing theme rules from its subtree and restoring its local appearance.
-3. **Roll back** the page when interactive text or boundary contrast still fails, too many elements regress or the score falls sharply. Remember the failure for that route so other pages on the same host remain usable.
+3. **Roll back** the page when interactive contrast still fails, too many elements regress or the score falls sharply. Save the failure by hostname and let the user retry later.
 
 ## Who benefits
 

@@ -18,16 +18,6 @@ const fixtures = {
   nested: '<main class="feed">' + '<p class="row">Update</p>'.repeat(300) + '</main>',
   isolated: '<p id="card">Team</p><p style="color:#111!important;-webkit-text-fill-color:#111!important;background:white" id="locked">Pinned ink</p>',
   blocked: '<button style="color:#111!important;-webkit-text-fill-color:#111!important;background:transparent!important;border:2px solid #666!important">Pinned button</button>',
-  generated: '<ul><li id="marked">List item</li></ul><p id="before"></p>',
-  opacity: '<p id="faded">Text at 99% opacity</p>',
-  interaction: '<a id="hover" href="#target">Interactive link</a><button id="boundary">Go!</button>',
-  boundary: '<button style="color:#fff!important;-webkit-text-fill-color:#fff!important;background:#555!important;border:2px solid #222!important">Go!</button>',
-  hidden: '<p id="late" data-ready="false">Content revealed by an attribute</p>',
-  cssom: '<p id="target">Stylesheet rule target</p>',
-  animated: '<p id="animated">Text revealed by animation</p>',
-  modern: '<p id="modern">CSS Color 4 text</p>',
-  placeholder: '<input id="placeholder" placeholder="Search here">',
-  pseudoGradient: '<p id="overlay">Gradient overlay content</p>',
   unmeasurable: '<p>Photo caption</p><canvas></canvas>',
 };
 const css = `
@@ -37,21 +27,11 @@ const css = `
   #masthead a span { color:#111!important; }
   .footer main { height:1200px; }
   #foot { height:700px; background:#262046; color:white; padding:20px; }
-  #marked::marker, #before::before { color:#111; }
-  #before::before { content:"Generated "; }
-  #faded { opacity:.99; }
-  #hover:hover, #hover:focus { background:white; color:#111; }
-  #late[data-ready="false"] { color:#111; background:white; }
-  @keyframes reveal { from { opacity:0; } to { opacity:1; } }
-  #animated { color:#111; animation:reveal 350ms 80ms forwards; }
   .row { height:40px; background:white; color:black; }
   .feed { height:320px; overflow:auto; }
   .transition body, .transition p { transition:color 12s, background-color 12s; }
   .highlight { background:#fefefe; color:#141414; }
-  #app { background:#10131f; color:#eeeeee; min-height:1400px; overflow:auto; }
-  #modern { color:oklch(20% 0 0); }
-  #placeholder::placeholder { color:#111!important; }
-  #overlay::before { content:""; position:absolute; inset:0; background:linear-gradient(transparent,white); }
+  #app { background:#10131f; color:#eeeeee; min-height:100vh; overflow:auto; }
   html.unmeasurable, .unmeasurable body { background:linear-gradient(white,silver); }
 `;
 const server = createServer((req,res) => {
@@ -134,9 +114,6 @@ async function run() {
         const s = await open('native');
         assert.equal(s.status,'Native Dark Mode Detected');
         assert.equal(await page.locator('main').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(16, 19, 31)');
-        await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
-        await page.waitForTimeout(300);
-        assert.equal((await state()).status,'Native Dark Mode Detected');
         await light();
       },
       async 'transitioning colours measured and restored immediately'() {
@@ -182,69 +159,6 @@ async function run() {
         await dark();
         assert.equal(await page.locator('#locked').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
       },
-      async 'generated content and list markers remain readable'() {
-        const s = await open('generated');
-        assert.ok(s.evaluated>=3);
-        assert.notEqual(await page.locator('#marked').evaluate(e=>
-          getComputedStyle(e,'::marker').color),'rgb(17, 17, 17)');
-        assert.notEqual(await page.locator('#before').evaluate(e=>
-          getComputedStyle(e,'::before').color),'rgb(17, 17, 17)');
-        assert.equal(s.left,0);
-      },
-      async 'partially transparent text is measured'() {
-        const s = await open('opacity');
-        assert.ok(s.evaluated>=1);
-        assert.notEqual(await page.locator('#faded').evaluate(e=>getComputedStyle(e).color),'rgb(17, 17, 17)');
-      },
-      async 'hover and focus state changes are rechecked'() {
-        await open('interaction');
-        await page.locator('#hover').hover();
-        await page.waitForTimeout(300);
-        assert.ok(await page.locator('#hover').evaluate(e=>
-          parseFloat(getComputedStyle(e).color.match(/\d+/)[0])>100));
-        await page.locator('#hover').focus();
-        await page.waitForTimeout(300);
-        const color=await page.locator('#hover').evaluate(e=>getComputedStyle(e).color);
-        assert.notEqual(color,'rgb(17, 17, 17)');
-      },
-      async 'custom attribute changes trigger a fresh analysis'() {
-        await open('hidden');
-        await page.locator('#late').evaluate(e=>e.setAttribute('data-ready','true'));
-        await page.waitForTimeout(300);
-        assert.notEqual(await page.locator('#late').evaluate(e=>getComputedStyle(e).color),'rgb(17, 17, 17)');
-      },
-      async 'CSSOM important rules cannot override DarkSafe paint'() {
-        await open('cssom');
-        await page.locator('#target').evaluate(e=>{
-          const sheet=document.createElement('style');
-          document.head.append(sheet);
-          sheet.sheet.insertRule('#target{color:#111!important;background:#222!important}');
-        });
-        await page.waitForTimeout(250);
-        assert.notEqual(await page.locator('#target').evaluate(e=>getComputedStyle(e).color),'rgb(17, 17, 17)');
-      },
-      async 'animated content is scanned after becoming visible'() {
-        await open('animated');
-        await page.waitForTimeout(300);
-        assert.ok((await state()).evaluated>=1);
-        assert.notEqual(await page.locator('#animated').evaluate(e=>getComputedStyle(e).color),'rgb(17, 17, 17)');
-      },
-      async 'modern CSS color syntax is measured and transformed'() {
-        const s=await open('modern');
-        assert.ok(s.evaluated>=1);
-        assert.notEqual(await page.locator('#modern').evaluate(e=>getComputedStyle(e).color),'oklch(20% 0 0)');
-      },
-      async 'placeholder text is repaired and observed'() {
-        const s=await open('placeholder');
-        assert.ok(s.evaluated>=1);
-        assert.notEqual(await page.locator('#placeholder').evaluate(e=>
-          getComputedStyle(e,'::placeholder').color),'rgb(17, 17, 17)');
-      },
-      async 'pseudo-element gradients are reported as unsupported'() {
-        const s=await open('pseudoGradient');
-        assert.ok(s.unsupported>=1);
-        assert.equal(s.status,'Partially Protected');
-      },
       async 'unsupported page has no invented score'() {
         const s = await open('unmeasurable');
         assert.ok(s.unsupported>=2);
@@ -256,19 +170,10 @@ async function run() {
         const s = await open('blocked');
         assert.equal(s.status,'Automatically Reverted');
         await light();
-        await open('basic');
-        assert.equal((await state()).status,'Dark Mode Active');
-        await open('blocked');
-        assert.equal((await state()).remembered,true);
         await page.locator('button').evaluate(e=>e.removeAttribute('style'));
         await popup.evaluate(()=>chrome.storage.local.remove('site:127.0.0.1'));
         await dark();
         assert.notEqual((await state()).status,'Automatically Reverted');
-      },
-      async 'rollback message identifies a failing interactive boundary'() {
-        const s = await open('boundary');
-        assert.equal(s.status,'Automatically Reverted');
-        assert.match(s.message,/boundary/i);
       },
       async 'plain HTTP on a non-localhost hostname'() {
         const s = await open('basic','darksafe.test');

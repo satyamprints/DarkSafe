@@ -17,9 +17,9 @@ Select **Guide** in the popup or open the extension options. Use **Reset** besid
 | Control | Effect |
 | --- | --- |
 | Top switch | Enables or disables DarkSafe across sites |
-| Hostname switch | Enables or disables this hostname. A remembered failure blocks conversion only on the route that failed |
+| Hostname switch | Enables or disables this hostname. A remembered failure can still block conversion |
 | Automatic protection | Globally controls repair, isolation and rollback. With it off, dark styling can leave unreadable controls |
-| Retry dark mode | Enables the master and site switches, clears the hostname's remembered failure and reruns analysis |
+| Retry dark mode | Enables the master and site switches, clears this hostname's failure and reruns analysis |
 | Restore original webpage | Removes styling and disables the extension for this hostname |
 
 For a single problematic site, use Restore. Switching off automatic protection affects other sites too. A native dark theme may be left unchanged.
@@ -35,12 +35,12 @@ Run `python start_demo.py` from the project root or use the platform shortcuts i
 
 ## Read the popup
 
-Original and Dark compare the same measurable sample. After rollback, Dark is the rejected attempt. A remembered report describes the previous failure on this route. A dash means no result is available. Evaluated and Unsupported are separate. Detected, Repaired and Unresolved count affected elements at different stages. Excluded counts restored components. These numbers need not add up. Partially Protected can indicate unsupported content, exclusions, unresolved issues or an empty sample.
+Original and Dark compare the same measurable sample. After rollback, Dark is the rejected attempt. A remembered report describes the previous failure. A dash means no result is available. Evaluated and Unsupported are separate. Detected, Repaired and Unresolved count affected elements at different stages. Excluded counts restored components. These numbers need not add up. Partially Protected can indicate exclusions, unresolved issues or an empty sample.
 
 ## Troubleshooting
 
 - **Connection refused or WinError 10013** — Restart the launcher and use its newly printed address. An older port can stop working. No fixed port is required.
 - **No Python** — Open `demo/index.html` directly. Enable **Allow access to file URLs** in the extension's Details page first. All local files share one site setting. You can revoke this access after the demo.
 - **Disabled on every page** — Check the master switch and site access, refresh a regular webpage and reopen the popup. Browser settings pages cannot run the content script.
-- **Results differ** — Maximise the window, reset zoom, disable competing colour extensions and retry on A. DarkSafe rechecks after scrolling and interaction, but the score remains a sample and off-screen content is excluded until visited.
+- **Results differ** — Maximise the window, reset zoom, disable competing colour extensions and retry on A. Off-screen content is excluded.
 - **Remove DarkSafe** — Use Remove on the browser's extensions page and reload open tabs.

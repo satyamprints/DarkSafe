@@ -6,7 +6,7 @@ DarkSafe is a Manifest V3 extension for Chrome and Edge. It checks whether chang
 
 ## Install on desktop
 
-1. Download and extract the [DarkSafe 1.1.3 extension ZIP](https://raw.githubusercontent.com/satyamprints/DarkSafe/main/DarkSafe-1.1.3.zip).
+1. Download and extract the [DarkSafe 1.1.0 extension ZIP](https://raw.githubusercontent.com/satyamprints/DarkSafe/main/DarkSafe-1.1.0.zip).
 2. Open `chrome://extensions` in Chrome, `edge://extensions` in Edge or `brave://extensions` in Brave.
 3. Enable **Developer mode**, select **Load unpacked** and choose the extracted folder containing `manifest.json`.
 4. Pin DarkSafe and refresh any open webpages. Open **Guide** from the popup to manage saved sites.
@@ -26,7 +26,7 @@ The extension requires no account, build step or server. Python is needed only i
 
 | Demo | What the page does | Expected popup |
 | --- | --- | --- |
-| A · Compatible | A sign-up form adds new content while the artwork stays unchanged | Partially Protected |
+| A · Compatible | A sign-up form adds new content while the artwork stays unchanged | Dark Mode Active |
 | B · Repair | A button label and two SVG shapes keep dark paint on a dark surface | Automatically Repaired |
 | C · Rollback | A button locks both its ink and its transparent background | Automatically Reverted |
 
@@ -36,8 +36,8 @@ The demo uses ordinary CSS and exercises the same recovery logic as other pages.
 
 ## Privacy and coverage
 
-The content script runs on HTTP and HTTPS pages and permitted local files to inspect page elements and apply a removable stylesheet. DarkSafe uses browser-local storage for preferences and failure summaries scoped to a hostname and route; route names are stored as hashes. No page contents or statistics are sent to a server. The optional demo server listens only on the local computer and serves the demo directory.
+The content script runs on HTTP and HTTPS pages and permitted local files to inspect page elements and apply a removable stylesheet. DarkSafe uses browser-local storage for preferences and per-hostname failure summaries. These records can reveal which hosts failed. No page contents or statistics are sent to a server. The optional demo server listens only on the local computer and serves the demo directory.
 
-The score describes a sample of visible elements. It cannot certify accessibility. Images, gradients, overlays, canvas, embedded frames, closed shadow DOM and complex SVGs can be skipped or measured incorrectly. DarkSafe labels a page partially protected when content is unsupported.
+The score describes a sample of visible elements. It cannot certify accessibility. Gradients, overlays, animation, canvas, embedded frames, shadow DOM and complex SVGs can be skipped or measured incorrectly.
 
 With **Automatic protection** enabled, DarkSafe tries to repair readability problems and restores the original page automatically if serious problems remain. If you spot a problem DarkSafe missed, select **Restore original webpage** in the popup.

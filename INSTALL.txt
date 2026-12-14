@@ -14,8 +14,8 @@ If a site looks wrong, click the shield and choose Restore original webpage.
 Use Retry dark mode to clear a saved failure. Open Guide to review site
 settings and privacy information. Automatic protection applies to all sites.
 
-The extension reads webpage styles and stores settings and failed-route
-summaries locally. It cannot check every surface or run on browser settings pages.
+The extension reads webpage styles and stores settings and failed hostnames
+locally. It cannot check every surface or run on browser settings pages.
 Local file access is optional. Enable it only if you want local HTML themed.
 
 To update, replace the contents of the installed folder with the new release,
